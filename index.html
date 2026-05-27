@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusDrive | Permanent Cloud Storage</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root[data-theme="dark"] {
+            --bg-body: #0f172a; --bg-card: #1e293b; --text-main: #f8fafc;
+            --text-muted: #94a3b8; --border-color: #334155; --drop-bg: rgba(30, 41, 59, 0.5);
+        }
+        :root[data-theme="light"] {
+            --bg-body: #f1f5f9; --bg-card: #ffffff; --text-main: #0f172a;
+            --text-muted: #64748b; --border-color: #e2e8f0; --drop-bg: rgba(241, 245, 249, 0.5);
+        }
+        :root {
+            --primary: #3b82f6; --primary-hover: #2563eb;
+            --success: #10b981; --danger: #ef4444; --warning: #f59e0b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; transition: background 0.3s, color 0.3s; }
+        
+        body { background: var(--bg-body); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        
+        .navbar { width: 100%; max-width: 800px; display: flex; justify-content: space-between; align-items: center; padding: 15px 0; margin-bottom: 20px; }
+        .theme-toggle { background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 10px 15px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 8px; font-weight: 500; }
+
+        .container { width: 100%; max-width: 800px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        
+        /* Drag & Drop Zone */
+        .drop-zone { border: 2px dashed var(--border-color); border-radius: 12px; padding: 40px 20px; text-align: center; cursor: pointer; background: var(--drop-bg); position: relative; margin-bottom: 20px; }
+        .drop-zone.dragover { border-color: var(--primary); background: rgba(59, 130, 246, 0.1); }
+        .drop-zone input[type="file"] { position: absolute; width: 100%; height: 100%; top: 0; left: 0; opacity: 0; cursor: pointer; z-index: 2; }
+        .drop-zone i { font-size: 44px; color: var(--primary); margin-bottom: 12px; pointer-events: none; }
+        .drop-zone h3 { font-size: 18px; margin-bottom: 6px; pointer-events: none; }
+        .drop-zone p { pointer-events: none; }
+
+        /* File List Antrean */
+        .file-list { display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px; }
+        .file-item { display: flex; align-items: center; gap: 15px; padding: 15px; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 10px; flex-wrap: wrap; }
+        .file-preview { width: 55px; height: 55px; border-radius: 8px; object-fit: cover; background: var(--border-color); display: flex; justify-content: center; align-items: center; font-size: 22px; overflow: hidden; color: var(--primary); }
+        
+        .file-details { flex-grow: 1; min-width: 200px; }
+        .file-details input.rename-input { width: 100%; background: transparent; border: 1px solid transparent; color: var(--text-main); font-weight: 600; font-size: 14px; padding: 4px 6px; border-radius: 6px; outline: none; margin-bottom: 5px; }
+        .file-details input.rename-input:focus { border-color: var(--primary); background: var(--bg-card); }
+        .file-meta { font-size: 12px; color: var(--text-muted); padding-left: 6px; }
+        
+        /* Progress Bar */
+        .progress-container { width: 100%; background: var(--border-color); border-radius: 4px; height: 6px; margin-top: 10px; display: none; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width 0.1s linear; }
+        
+        /* Buttons */
+        .file-actions { display: flex; gap: 10px; }
+        .btn-icon { background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 500; display: flex; align-items: center; gap: 6px; font-size: 13px; }
+        .btn-icon:hover { border-color: var(--primary); background: rgba(59, 130, 246, 0.05); }
+        .btn-upload { background: var(--primary); color: white; border: none; }
+        .btn-upload:hover { background: var(--primary-hover); }
+        .btn-upload:disabled { background: var(--border-color); color: var(--text-muted); cursor: not-allowed; }
+
+        /* History Section */
+        .history-section { width: 100%; max-width: 800px; margin-top: 30px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; padding: 30px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .history-list { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border: 1px solid var(--border-color); border-radius: 10px; font-size: 13px; word-break: break-all; background: var(--bg-body); }
+        .history-item a { color: var(--primary); text-decoration: none; font-weight: 600; }
+        .history-item a:hover { text-decoration: underline; }
+        .history-actions { display: flex; gap: 5px; margin-left: 10px; }
+
+        /* Toast Popup System */
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { padding: 14px 22px; border-radius: 10px; color: white; font-size: 14px; display: flex; align-items: center; gap: 10px; animation: slideIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; box-shadow: 0 10px 25px rgba(0,0,0,0.2); font-weight: 500; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        @keyframes slideIn { from { transform: translateX(120%); } to { transform: translateX(0); } }
+
+        /* Responsive Mobile Control */
+        @media (max-width: 600px) { 
+            .file-item { flex-direction: column; align-items: flex-start; gap: 12px; } 
+            .file-actions { width: 100%; justify-content: flex-end; } 
+            .history-item { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .history-actions { margin-left: 0; width: 100%; justify-content: flex-end; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <h2 style="font-weight: 700; letter-spacing: -0.5px;">NexusDrive <span style="font-weight: 400; font-size: 16px; color: var(--primary);">☁️ CDN</span></h2>
+        <button class="theme-toggle" id="themeToggle"><i class="fa-solid fa-moon"></i> Mode</button>
+    </div>
+
+    <div class="container">
+        <div class="drop-zone" id="dropZone">
+            <input type="file" id="fileInput" multiple accept="image/*,video/*,audio/*">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <h3>Drag & Drop File ke Sini</h3>
+            <p style="color: var(--text-muted); font-size: 13px; margin-top: 5px;">Maksimal 10MB per file (Gambar, Video, Audio). Bisa pilih banyak sekaligus.</p>
+        </div>
+
+        <div class="file-list" id="fileList"></div>
+    </div>
+
+    <div class="history-section">
+        <h3 style="font-size: 16px; font-weight: 600;"><i class="fa-solid fa-clock-rotate-left" style="color: var(--primary); margin-right: 5px;"></i> Riwayat Upload Cloud (Lokal)</h3>
+        <div class="history-list" id="historyList">
+            <p style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 10px 0;">Belum ada file tersimpan.</p>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script>
+        // ==========================================
+        // API KEY MILIK SAHLAN (SUDAH TERPASANG)
+        // ==========================================
+        const CLOUD_NAME = 'dguxbwxjx'; 
+        const UPLOAD_PRESET = 'nexus_storage'; 
+        
+        const MAX_SIZE = 10 * 1024 * 1024; // Limit Proteksi Validasi Ukuran: 10MB
+        let filesQueue = [];
+        let history = JSON.parse(localStorage.getItem('nexus_history')) || [];
+
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileListUI = document.getElementById('fileList');
+        const historyListUI = document.getElementById('historyList');
+        const themeToggle = document.getElementById('themeToggle');
+
+        // Pengatur Dark & Light Mode Otomatis
+        const savedTheme = localStorage.getItem('nexus_theme') || 'dark';
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        updateThemeIcon(savedTheme);
+
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('nexus_theme', newTheme);
+            updateThemeIcon(newTheme);
+        });
+
+        function updateThemeIcon(theme) {
+            themeToggle.innerHTML = theme === 'dark' ? '<i class="fa-solid fa-moon"></i> Dark' : '<i class="fa-solid fa-sun"></i> Light';
+        }
+
+        // Notifikasi Toast Modern Popup
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast `;
+            toast.innerHTML = `<i class="fa-solid  'fa-circle-exclamation'"></i> `;
+            container.appendChild(toast);
+            setTimeout(() => { 
+                toast.style.opacity = '0'; 
+                toast.style.transform = 'translateY(20px)';
+                setTimeout(() => toast.remove(), 300); 
+            }, 3500);
+        }
+
+        // Konversi Hitungan Ukuran File Bytes
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024, sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Salin Teks Menggunakan Clipboard API Modern & Fallback Manual
+        async function copyToClipboard(text) {
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    let textArea = document.createElement("textarea");
+                    textArea.value = text;
+                    textArea.style.position = "fixed";
+                    textArea.style.left = "-9999px";
+                    document.body.appendChild(textArea);
+                    textArea.focus();
+                    textArea.select();
+                    document.execCommand('copy');
+                    textArea.remove();
+                }
+                showToast("Link permanen berhasil dicopy!");
+            } catch (err) {
+                showToast("Gagal menyalin tautan!", "error");
+            }
+        }
+
+        // Native API Share Browser untuk HP Android / iOS
+        async function shareLink(title, url) {
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: title, text: 'Unduh file cloud permanen saya di sini:', url: url });
+                } catch (err) { console.log("Berbagi dibatalkan"); }
+            } else {
+                copyToClipboard(url);
+            }
+        }
+
+        // Event Handler Drag & Drop Logic Virtualization
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(e => dropZone.addEventListener(e, preventDefaults, false));
+        function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+        dropZone.addEventListener('dragover', () => dropZone.classList.add('dragover'));
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => handleFiles(e.dataTransfer.files));
+        fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+        // Validasi Ekstensi dan Batas Ukuran File Input
+        function handleFiles(files) {
+            if(files.length === 0) return;
+            dropZone.classList.remove('dragover');
+            
+            Array.from(files).forEach(file => {
+                if (file.size > MAX_SIZE) {
+                    showToast(`File "" ditolak! Ukuran melebihi batas maksimal 10MB.`, 'error');
+                    return;
+                }
+                if (!file.type.match('image.*') && !file.type.match('video.*') && !file.type.match('audio.*')) {
+                    showToast(`Format file "" tidak didukung! Gunakan hanya Gambar/Video/Audio.`, 'error');
+                    return;
+                }
+
+                // Cek duplikasi file sederhana di dalam antrean saat ini
+                const isDuplicate = filesQueue.some(item => item.file.name === file.name && item.file.size === file.size);
+                if (isDuplicate) {
+                    showToast(`File "" sudah ada di daftar antrean.`, 'warning');
+                    return;
+                }
+
+                const id = Math.random().toString(36).substring(7);
+                const rawName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
+                const extension = file.name.split('.').pop();
+                
+                const fileData = { 
+                    id, 
+                    file, 
+                    customName: rawName.replace(/[^a-zA-Z0-9-_]/g, '_'), // Sanitasi nama file awal
+                    ext: extension, 
+                    url: null 
+                };
+                
+                filesQueue.push(fileData);
+            });
+            renderFileList();
+            fileInput.value = ''; // Reset slot form
+        }
+
+        // Render Sistem Antrean Unggahan Beserta Thumbnail & Fitur Ganti Nama
+        function renderFileList() {
+            fileListUI.innerHTML = '';
+            if(filesQueue.length === 0) {
+                return;
+            }
+
+            filesQueue.forEach(item => {
+                const el = document.createElement('div');
+                el.className = 'file-item';
+                el.id = `item-`;
+                
+                let previewHTML = `<div class="file-preview"><i class="fa-solid fa-file-lines"></i></div>`;
+                if (item.file.type.startsWith('image/')) {
+                    const localImgUrl = URL.createObjectURL(item.file);
+                    previewHTML = `<img src="" class="file-preview" alt="preview">`;
+                } else if (item.file.type.startsWith('video/')) {
+                    previewHTML = `<div class="file-preview"><i class="fa-solid fa-file-video"></i></div>`;
+                } else if (item.file.type.startsWith('audio/')) {
+                    previewHTML = `<div class="file-preview"><i class="fa-solid fa-file-audio"></i></div>`;
+                }
+
+                el.innerHTML = `
+                    
+                    <div class="file-details">
+                        <input type="text" class="rename-input" id="rename-" value=""  '' title="Klik untuk ubah nama file sebelum diupload">
+                        <div class="file-meta"> • .</div>
+                        <div class="progress-container" id="progCont-"><div class="progress-bar" id="progBar-"></div></div>
+                    </div>
+                    <div class="file-actions" id="actions-">
+                        ${!item.url ? `
+                            <button class="btn-icon btn-upload" onclick="uploadFile('')"><i class="fa-solid fa-cloud-arrow-up"></i> Upload</button>
+                            <button class="btn-icon" onclick="removeFile('')"><i class="fa-solid fa-xmark" style="color:var(--danger)"></i></button>
+                        ` : `
+                            <button class="btn-icon" onclick="copyToClipboard('')"><i class="fa-regular fa-copy"></i> Copy</button>
+                            <button class="btn-icon" onclick="shareLink('', '')"><i class="fa-solid fa-share-nodes"></i> Share</button>
+                        `}
+                    </div>
+                `;
+                fileListUI.appendChild(el);
+
+                // Sinkronisasi perubahan nama dinamis
+                const renameInput = document.getElementById(`rename-`);
+                renameInput.addEventListener('input', (e) => {
+                    const cleanName = e.target.value.replace(/[^a-zA-Z0-9-_ ]/g, '').replace(/ /g, '_');
+                    const found = filesQueue.find(f => f.id === item.id);
+                    if(found) found.customName = cleanName;
+                });
+            });
+        }
+
+        function removeFile(id) {
+            filesQueue = filesQueue.filter(f => f.id !== id);
+            renderFileList();
+        }
+
+        // XMLHttpRequest Ajax - Pengirim File & Handler Progress Bar Akurat
+        function uploadFile(id) {
+            const item = filesQueue.find(f => f.id === id);
+            if (!item || item.url) return;
+
+            const actionDiv = document.getElementById(`actions-`);
+            const progCont = document.getElementById('progCont-' + id);
+            const progBar = document.getElementById('progBar-' + id);
+            const renameInput = document.getElementById('rename-' + id);
+            
+            if(renameInput) renameInput.disabled = true;
+            actionDiv.innerHTML = `<button class="btn-icon" disabled><i class="fa-solid fa-spinner fa-spin"></i> Memproses...</button>`;
+            progCont.style.display = 'block';
+
+            const formData = new FormData();
+            formData.append('file', item.file);
+            formData.append('upload_preset', UPLOAD_PRESET);
+            formData.append('public_id', item.customName || 'file_' + Math.floor(Math.random() * 1000));
+
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', `https://api.cloudinary.com/v1_1//auto/upload`, true);
+
+            // Handler Intersepsi Progress Bar Uplink Berjalan
+            xhr.upload.addEventListener("progress", (e) => {
+                if (e.lengthComputable) {
+                    const percentage = Math.round((e.loaded / e.total) * 100);
+                    progBar.style.width = percentage + '%';
+                }
+            });
+
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    const response = JSON.parse(xhr.responseText);
+                    item.url = response.secure_url; // Dapatkan URL CDN Permanen HTTPS
+                    showToast(`"" berhasil di-hosting!`);
+                    
+                    // Masukkan ke log riwayat localstorage browser
+                    const logData = {
+                        name: (item.customName || 'unnamed') + '.' + item.ext,
+                        url: response.secure_url,
+                        date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+                    };
+                    history.unshift(logData);
+                    localStorage.setItem('nexus_history', JSON.stringify(history));
+                    
+                    renderFileList();
+                    renderHistory();
+                } else {
+                    let errMsg = "Akses Cloud API ditolak.";
+                    try { errMsg = JSON.parse(xhr.responseText).error.message; } catch(e){}
+                    showToast(`Gagal: `, "error");
+                    resetUploadError(item);
+                }
+            };
+
+            xhr.onerror = function() {
+                showToast("Koneksi internet terputus atau API down.", "error");
+                resetUploadError(item);
+            };
+
+            xhr.send(formData);
+        }
+
+        // Reset Tombol Jika Terjadi Masalah Unggahan (Fitur Retry Manual)
+        function resetUploadError(item) {
+            const actionDiv = document.getElementById(`actions-`);
+            const progCont = document.getElementById(`progCont-`);
+            const renameInput = document.getElementById(`rename-`);
+            if(renameInput) renameInput.disabled = false;
+            if(progCont) progCont.style.display = 'none';
+            
+            if(actionDiv) {
+                actionDiv.innerHTML = `
+                    <button class="btn-icon btn-upload" onclick="uploadFile('')" title="Coba kirim ulang file ini"><i class="fa-solid fa-arrow-rotate-right"></i> Retry</button>
+                    <button class="btn-icon" onclick="removeFile('')"><i class="fa-solid fa-xmark" style="color:var(--danger)"></i></button>
+                `;
+            }
+        }
+
+        // Render Komponen Interface Riwayat Log Unggahan Terakhir
+        function renderHistory() {
+            if (history.length === 0) {
+                historyListUI.innerHTML = `<p style="color: var(--text-muted); font-size: 13px; text-align: center; padding: 10px 0;">Belum ada file tersimpan.</p>`;
+                return;
+            }
+            historyListUI.innerHTML = '';
+            
+            // Tampilkan batas maksimum 8 data history teratas
+            history.slice(0, 8).forEach(h => {
+                const el = document.createElement('div');
+                el.className = 'history-item';
+                el.innerHTML = `
+                    <div>
+                        <a href="" target="_blank" title="Klik untuk membuka tautan asli CDN"><i class="fa-solid fa-link" style="font-size:11px; margin-right:4px;"></i> </a><br>
+                        <span style="font-size:11px; color:var(--text-muted); margin-top: 3px; display:inline-block;">Diupload:  • Link Permanen</span>
+                    </div>
+                    <div class="history-actions">
+                        <button class="btn-icon" onclick="copyToClipboard('')" title="Salin Tautan"><i class="fa-regular fa-copy"></i></button>
+                        <button class="btn-icon" onclick="shareLink('', '')" title="Bagikan File"><i class="fa-solid fa-share-nodes"></i></button>
+                    </div>
+                `;
+                historyListUI.appendChild(el);
+            });
+        }
+
+        // Pemanggilan inisialisasi awal riwayat penyimpanan lokal browser
+        renderHistory();
+    </script>
+</body>
+</html>
